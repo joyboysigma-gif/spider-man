@@ -1,0 +1,12 @@
+{
+  "name": "spider-man-metropolis",
+  "version": "1.0.0",
+  "description": "Realistic Open-World 3D Spider-Man WebGL/Three.js Action-Adventure Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "three": "^0.183.2"
+  }
+}

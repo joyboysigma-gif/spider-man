@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPIDER-MAN: METROPOLIS — Next-Gen Open-World Edition</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <script>
+    // If user opened index.html directly via file:// from Desktop, seamlessly redirect to the running local server!
+    if (window.location.protocol === 'file:') {
+      window.location.replace('http://localhost:3000/');
+    }
+
+    // Global fail-safe handler so clicking ENTER MANHATTAN ALWAYS works immediately, even while 3D shaders warm up
+    window.__manhattanEntered = false;
+    window.__onEnterCallbacks = [];
+    window.enterManhattanNow = function () {
+      if (window.location.protocol === 'file:') {
+        window.location.href = 'http://localhost:3000/';
+        return;
+      }
+      window.__manhattanEntered = true;
+      var overlay = document.getElementById('start-overlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.style.display = 'none';
+      }
+      for (var i = 0; i < window.__onEnterCallbacks.length; i++) {
+        try { window.__onEnterCallbacks[i](); } catch (err) { console.warn(err); }
+      }
+    };
+  </script>
+  <script>
+    // Dynamically use local node_modules on localhost (works offline) and fast jsDelivr CDN on GitHub Pages!
+    (function () {
+      var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      var base = isLocal
+        ? './node_modules/three/'
+        : 'https://cdn.jsdelivr.net/npm/three@0.183.2/';
+      var im = document.createElement('script');
+      im.type = 'importmap';
+      im.textContent = JSON.stringify({
+        imports: {
+          'three': base + 'build/three.module.js',
+          'three/addons/': base + 'examples/jsm/'
+        }
+      });
+      document.currentScript.after(im);
+    })();
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Diegetic 3D Projected Reticles -->
+  <div id="anchor-reticle" class="reticle hidden" aria-hidden="true">
+    <div class="reticle-diamond"></div>
+    <span class="reticle-dist" id="anchor-label"></span>
+  </div>
+
+  <div id="perch-reticle" class="reticle perch hidden" aria-hidden="true">
+    <div class="perch-ring"></div>
+    <span class="reticle-dist" id="perch-label">[X] ZIP</span>
+  </div>
+
+  <!-- Manual Web-Aiming Crosshair (Active on Hold RMB) -->
+  <div id="aim-reticle" class="hidden" aria-hidden="true">
+    <div class="aim-ring"></div>
+    <div class="aim-dot"></div>
+    <div class="aim-hint">Q LEFT WEB · E / LMB RIGHT WEB · G YANK</div>
+  </div>
+
+  <!-- Minimalist HUD -->
+  <div id="hud">
+    <div id="vital-cluster">
+      <div class="suit-integrity-row">
+        <span class="vital-tag">SUIT</span>
+        <div class="bar-track">
+          <div id="health-fill" class="bar-fill"></div>
+        </div>
+      </div>
+      <div class="suit-integrity-row focus-row">
+        <span class="vital-tag">FOCUS</span>
+        <div class="bar-track thin">
+          <div id="focus-fill" class="bar-fill focus"></div>
+        </div>
+      </div>
+      <div id="combo-badge" class="hidden">
+        <span id="combo-count">0</span><small>x HIT</small>
+      </div>
+    </div>
+
+    <div id="atmosphere-pill">
+      <span id="weather-label">GOLDEN HOUR SUNSET</span>
+      <span class="sep">·</span>
+      <span id="speed-readout">0 km/h</span>
+      <span class="sep">·</span>
+      <span id="state-readout">STREET</span>
+      <span class="sep">·</span>
+      <button id="mute-music-btn" type="button" title="Toggle Background Music (M)">MUSIC: ON [M]</button>
+    </div>
+
+    <div id="ledge-alert" class="hidden">
+      <span class="pulse-key">SPACE</span> MID-AIR WEB RECOVERY
+    </div>
+
+    <div id="context-prompt" class="hidden"></div>
+
+    <div id="event-toast" class="hidden"></div>
+
+    <!-- Collapsible Minimalist Controls Reference (Toggle H) -->
+    <div id="controls-drawer">
+      <div class="drawer-header">
+        <span>NEXT-GEN CONTROLS</span>
+        <kbd>H</kbd>
+      </div>
+      <div class="drawer-body" id="controls-body">
+        <div><kbd>WASD</kbd> Move / Car Parkour Vault / Wall-Run</div>
+        <div><kbd>SHIFT</kbd> Smart Swing · <kbd>Q / E</kbd> Left / Right / Dual Webs</div>
+        <div><kbd>W / S</kbd> <em>(Swinging)</em> Reel Web In / Pay Out Tension</div>
+        <div><kbd>SPACE</kbd> Jump / Apex Kick / Point-Launch</div>
+        <div><kbd>X</kbd> Zip Fire Escapes &amp; Rooftop Antennas (+<kbd>W</kbd> Zip-Thru)</div>
+        <div><kbd>T</kbd> Mid-Air Tricks · <kbd>CTRL</kbd> Dive-Bomb / Street Stroll</div>
+        <hr />
+        <div><kbd>LMB</kbd> Martial Combo · <kbd>V</kbd> Aerial Uppercut Launcher</div>
+        <div><kbd>C</kbd> <strong>Slow-Mo Spider-Sense Counterattack</strong> / Parry</div>
+        <div><kbd>Q / E</kbd> <em>(Ground/Aim)</em> Left / Right Web-Shooter</div>
+        <div><kbd>HOLD RMB</kbd> Manual Web-Aim · <kbd>ALT</kbd> Directional Dodge</div>
+        <div><kbd>G</kbd> Mid-Air / Ground Web-Yank &amp; Disarm Thugs</div>
+        <div><kbd>F</kbd> <strong>Throw Driver Out &amp; Drive Car</strong> / Throw Prop / Vendor</div>
+        <div><kbd>1-4</kbd> Golden Hour / Rainy Neon / Volumetric Fog / Day · <kbd>M</kbd> Mute Music</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title / Start Overlay -->
+  <div id="start-overlay">
+    <div class="start-card">
+      <div class="eyebrow">NEXT-GEN RAY-REFLECTION &amp; 120FPS PHYSICS EDITION</div>
+      <h1>SPIDER-MAN<span>METROPOLIS</span></h1>
+      <p class="subtitle">
+        Planar wet-asphalt reflections, volumetric lighting, sculpted micro-weave suit with real-time combat scuffs,
+        120Hz sub-stepped dual-shooter web physics, and gritty street-syndicate rooftop combat.
+      </p>
+      <div class="feature-chips">
+        <span>Real-Time Puddle Reflections</span>
+        <span>Manual L/R &amp; Dual Web-Shooters</span>
+        <span>Streetwear Thugs &amp; Ragdolls</span>
+        <span>Slow-Mo Spider-Sense Counters</span>
+        <span>Throwable Rooftop Props</span>
+      </div>
+      <button id="start-btn" type="button" onclick="window.enterManhattanNow()">ENTER MANHATTAN</button>
+      <div id="boot-error" style="display:none;margin-top:12px;color:#fca5a5;font-size:12px;"></div>
+      <div class="start-note">Smart Auto-Follow Camera active (no mouse movement needed) · Optional mouse look anytime</div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
